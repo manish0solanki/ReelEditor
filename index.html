@@ -299,6 +299,7 @@
             <select id="lyricsModel">
               <option value="Xenova/whisper-tiny">Faster</option>
               <option value="Xenova/whisper-base" selected>Better</option>
+              <option value="Xenova/whisper-small">Best (slow, 250 MB)</option>
             </select>
           </label>
         </div>
@@ -313,7 +314,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9zM5 15l.7 1.6L7.3 17l-1.6.7L5 19.3l-.7-1.6L2.7 17l1.6-.7z" /></svg>
           <span>Write lyrics from the singing</span>
         </button>
-        <p id="lyricsGenNote" class="help" role="status">Listens to the clip between Start and End and fills in timed lyrics for you to check. Hindi comes out in English letters. Runs on your device; the speech model downloads once (Faster 40 MB, Better 80 MB).</p>
+        <p id="lyricsGenNote" class="help" role="status">Listens to the clip between Start and End and fills in timed lyrics for you to check. Runs on your device; the speech model downloads once (Faster 40 MB, Better 80 MB, Best 250 MB). For Hindi, Best hears the words much more accurately and writes them in Devanagari more often; it takes a few times longer.</p>
       </div>
       <label class="field">Caption style
         <select id="captionStyle">
@@ -323,6 +324,24 @@
         </select>
         <small>Bold pop: 2–3 big words at a time, current word highlighted. Karaoke: the whole line, words light up as they're sung.</small>
       </label>
+      <label class="field">Caption position
+        <select id="captionPos">
+          <option value="top">Top</option>
+          <option value="middle">Middle</option>
+          <option value="lower" selected>Lower (usual)</option>
+          <option value="bottom">Bottom</option>
+        </select>
+      </label>
+      <div class="caption-demo">
+        <div id="demoFrame" class="demo-frame" aria-label="Preview of the captions on the reel">
+          <video id="demoVideo" muted playsinline preload="auto"></video>
+          <div class="demo-safe demo-safe-top"></div>
+          <div class="demo-safe demo-safe-bottom"><span>Instagram's caption and buttons</span></div>
+          <div id="demoTitle" class="demo-text"></div>
+          <div id="demoCaption" class="demo-text"></div>
+        </div>
+        <p class="help">A preview of where the title and captions go on the reel, with your first lyric line. The shaded strips are where Instagram puts its buttons and caption.</p>
+      </div>
     </section>
 
     <!-- 7. Cover image -->

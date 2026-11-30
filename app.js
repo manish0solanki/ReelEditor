@@ -31,6 +31,16 @@ import {
   formatTime,
   parseEncodedTime,
   estimateRemaining,
+  fitText,
+  captionPlace,
+  TITLE_FIT,
+  TITLE_TOP,
+  CAPTION_FIT,
+  POP_FIT,
+  POP_MAX_WORDS,
+  POP_MAX_CHARS,
+  FRAME_W,
+  FRAME_H,
 } from "./editor.js";
 
 // The multi-threaded ffmpeg core is several times faster but needs SharedArrayBuffer, which browsers
@@ -88,6 +98,7 @@ const els = {
   lyrics: $("lyrics"),
   lyricsWarn: $("lyricsWarn"),
   captionStyle: $("captionStyle"),
+  captionPos: $("captionPos"),
   noise: $("noise"),
   music: $("music"),
   musicFile: $("musicFile"),
@@ -748,6 +759,7 @@ function useVideoFile(file) {
   setTrimNote("");
 
   els.preview.src = URL.createObjectURL(file);
+  demo.video.src = els.preview.src;
   els.preview.onloadedmetadata = () => {
     const d = els.preview.duration;
     els.duration.textContent = d.toFixed(1);
@@ -1118,6 +1130,7 @@ async function renderReel({ startT, duration, captions, title, fadeIn = 0.6, fad
       title,
       grade: els.grade.checked,
       captionStyle: els.captionStyle.value,
+      captionPosition: els.captionPos.value,
       noise: els.noise.value,
       noiseFloorDb: sound.noiseFloorDb,
       voiceVolume: Number(els.voiceVol.value) / 100,
@@ -1626,9 +1639,16 @@ lyricsEls.button.addEventListener("click", async () => {
     }
     els.lyrics.value = lines.join("\n");
     els.lyrics.dispatchEvent(new Event("input"));
+    // Whisper sometimes writes Hindi in Urdu script; it was converted, which is less exact.
+    const fromUrdu = /[\u0600-\u06ff]/.test(result.text) && lyricsEls.lang.value !== "english";
+    if (fromUrdu) dlog("info", "Lyrics: Whisper wrote Urdu script; converted");
     setLyricsNote(
       `Wrote ${lines.length} line${lines.length === 1 ? "" : "s"} in ${clock((performance.now() - started) / 1000)}. ` +
-        "Please check them: speech recognition often mishears sung words."
+        "Please check them: speech recognition often mishears sung words." +
+        (fromUrdu
+          ? " The speech model wrote these in Urdu script, so the app converted them; words it doesn't know may be misspelt." +
+            (lyricsEls.model.value !== "Xenova/whisper-small" ? " The Best model writes Hindi in Devanagari more often." : "")
+          : "")
     );
   } catch (err) {
     console.warn("Writing lyrics failed", err);
@@ -2021,3 +2041,155 @@ linkEls.button.addEventListener("click", async () => {
     linkEls.button.disabled = false;
   }
 });
+
+// ---- Caption preview ----
+// A small 9:16 picture of the reel showing where the title and captions will be, in the chosen style
+// and position, with the first lyric line (the highlighted word moves along like it will when sung).
+// Sizes and positions use the same numbers as the video, scaled to the preview's width.
+const demo = {
+  frame: document.getElementById("demoFrame"),
+  video: document.getElementById("demoVideo"),
+  title: document.getElementById("demoTitle"),
+  caption: document.getElementById("demoCaption"),
+  step: 0,
+  lastKey: "",
+};
+const CAPTION_POS_KEY = "reelmaker.captionPos";
+try {
+  const saved = localStorage.getItem(CAPTION_POS_KEY);
+  if ([...els.captionPos.options].some((o) => o.value === saved)) els.captionPos.value = saved;
+} catch {
+  // ignore
+}
+
+function demoText() {
+  const first = parseLyrics(els.lyrics.value).items.find((i) => i.text.trim());
+  if (first) return first.text.trim();
+  return lyricsEls.script.value === "devanagari" ? "आपके गीत यहाँ दिखेंगे" : "Your lyrics show here";
+}
+
+// Black outline like the video's, as text shadows (px at the preview's size).
+const outline = (px) => {
+  const r = Math.max(0.6, px);
+  const s = [];
+  for (let a = 0; a < 16; a++) s.push(`${(r * Math.cos((a * Math.PI) / 8)).toFixed(2)}px ${(r * Math.sin((a * Math.PI) / 8)).toFixed(2)}px 0 #000`);
+  return s.join(",");
+};
+
+function placeDemoText(el, align, y, scale) {
+  el.style.top = el.style.bottom = "";
+  el.style.setProperty("--demo-shift", "none");
+  el.style.transform = "";
+  if (align === 8) el.style.top = `${y * scale}px`;
+  else if (align === 5) {
+    el.style.top = `${y * scale}px`;
+    el.style.setProperty("--demo-shift", "translateY(-50%)");
+    el.style.transform = "translateY(-50%)";
+  } else el.style.bottom = `${(FRAME_H - y) * scale}px`;
+}
+
+function renderCaptionDemo() {
+  const scale = demo.frame.clientWidth / FRAME_W;
+  if (!scale) return;
+  const style = els.captionStyle.value;
+  const text = demoText();
+  const words = text.split(/\s+/).filter(Boolean);
+
+  // Title, as in the first seconds of the reel.
+  const title = els.title.value.trim();
+  demo.title.hidden = !title;
+  if (title) {
+    const { size, lines } = fitText(title, TITLE_FIT);
+    demo.title.textContent = lines.join("\n");
+    demo.title.style.fontSize = `${size * scale}px`;
+    demo.title.style.textShadow = outline(5 * scale);
+    placeDemoText(demo.title, 8, TITLE_TOP, scale);
+  }
+
+  let shown = words;
+  let fit = CAPTION_FIT;
+  let border = 5;
+  if (style === "pop") {
+    // The first group of words, as pop shows them.
+    shown = [];
+    for (const w of words) {
+      const len = [...[...shown, w].join(" ")].length;
+      if (shown.length && (shown.length >= POP_MAX_WORDS || len > POP_MAX_CHARS)) break;
+      shown.push(w);
+    }
+    shown = shown.map((w) => w.toUpperCase());
+    fit = POP_FIT;
+    border = 7;
+  }
+  const { size, lines } = fitText(shown.join(" "), fit);
+  const current = demo.step % Math.max(1, shown.length);
+  // Word spans, line by line as fitText wrapped them.
+  demo.caption.textContent = "";
+  let wi = 0;
+  lines.forEach((line, li) => {
+    if (li) demo.caption.append("\n");
+    line.split(" ").forEach((w, k) => {
+      if (k) demo.caption.append(" ");
+      const span = document.createElement("span");
+      span.textContent = w;
+      const lit = style === "pop" ? wi === current : style === "karaoke" ? wi <= current : false;
+      if (lit) span.className = "hl";
+      demo.caption.append(span);
+      wi++;
+    });
+  });
+  demo.caption.style.fontSize = `${size * scale}px`;
+  demo.caption.style.textShadow = outline(border * scale);
+  const { align, y } = captionPlace(els.captionPos.value, style);
+  placeDemoText(demo.caption, align, y, scale);
+  // Pop: the group pops in when the preview changes.
+  const key = `${style}|${els.captionPos.value}|${text}`;
+  if (style === "pop" && key !== demo.lastKey) {
+    demo.caption.classList.remove("pop-in");
+    void demo.caption.offsetWidth;
+    demo.caption.classList.add("pop-in");
+  }
+  demo.lastKey = key;
+}
+
+// A frame from the reel's stretch, framed roughly as the crop will be.
+function updateDemoFrame() {
+  if (!demo.video.src) return;
+  demo.video.style.objectPosition = `${els.pos.value}% 50%`;
+  const t = parseTime(els.start.value);
+  const when = Number.isFinite(t) ? t + 1 : 1;
+  if (demo.video.readyState >= 1 && Math.abs(demo.video.currentTime - when) > 0.5) {
+    demo.video.currentTime = Math.min(when, Math.max(0, (demo.video.duration || when) - 0.1));
+  }
+}
+demo.video.addEventListener("loadedmetadata", updateDemoFrame);
+
+// Changing the style or position shows the preview and points it out.
+function showDemo() {
+  renderCaptionDemo();
+  demo.frame.scrollIntoView({ behavior: "smooth", block: "center" });
+  demo.frame.classList.add("flash");
+  setTimeout(() => demo.frame.classList.remove("flash"), 700);
+}
+els.captionPos.addEventListener("change", () => {
+  try {
+    localStorage.setItem(CAPTION_POS_KEY, els.captionPos.value);
+  } catch {
+    // ignore
+  }
+  showDemo();
+});
+els.captionStyle.addEventListener("change", showDemo);
+for (const el of [els.lyrics, els.title]) el.addEventListener("input", renderCaptionDemo);
+lyricsEls.script.addEventListener("change", renderCaptionDemo);
+for (const el of [els.pos, els.start]) el.addEventListener("change", updateDemoFrame);
+els.pos.addEventListener("input", updateDemoFrame);
+new ResizeObserver(renderCaptionDemo).observe(demo.frame);
+// The highlighted word moves along, as it will while the line is sung.
+setInterval(() => {
+  if (els.captionStyle.value === "classic" || document.hidden) return;
+  demo.step++;
+  renderCaptionDemo();
+}, 700);
+if (document.fonts) document.fonts.load('700 20px "ReelPoppins"').then(renderCaptionDemo, () => {});
+renderCaptionDemo();

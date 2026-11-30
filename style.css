@@ -748,3 +748,44 @@ progress::-moz-progress-bar { background: var(--gradient); border-radius: 999px;
 .clip p { margin: 0 0 10px; color: var(--muted); font-size: 0.875rem; }
 .clip video { display: block; width: 100%; max-height: 70vh; border-radius: var(--radius-sm); background: #000; margin-bottom: 10px; }
 .clip.failed p { color: var(--danger, #d33); }
+
+/* Caption position preview */
+@font-face {
+  font-family: "ReelPoppins";
+  src: url("fonts/Poppins-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+.caption-demo { display: flex; gap: 14px; align-items: flex-start; margin: 4px 0 6px; }
+.caption-demo .help { flex: 1; margin: 0; }
+.demo-frame {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(46%, 220px);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(160deg, #3a3550, #15131c);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+}
+.demo-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.demo-safe { position: absolute; left: 0; right: 0; background: rgb(0 0 0 / 0.38); pointer-events: none; }
+.demo-safe-top { top: 0; height: 7%; }
+.demo-safe-bottom { bottom: 0; height: 17%; display: flex; align-items: flex-end; justify-content: center; }
+.demo-safe-bottom span { font-size: 8px; color: rgb(255 255 255 / 0.7); padding: 0 4px 6px; text-align: center; }
+.demo-text {
+  position: absolute;
+  left: 6.5%;
+  right: 6.5%;
+  text-align: center;
+  color: #fff;
+  font-family: "ReelPoppins", "Poppins", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: pre-line;
+  pointer-events: none;
+}
+.demo-text .hl { color: #ffe500; }
+.demo-text.pop-in { animation: demo-pop 0.12s ease-out; }
+@keyframes demo-pop { from { transform: var(--demo-shift, none) scale(0.8); } to { transform: var(--demo-shift, none) scale(1); } }
+.demo-frame.flash { outline: 3px solid var(--accent, #8b5cf6); outline-offset: 2px; transition: outline-color 0.6s; }

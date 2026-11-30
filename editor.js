@@ -364,7 +364,12 @@ function drawText({ textFile, size, y, a, b }) {
 function addTextBlock({ v, textFiles, prefix, text, fit, y, anchor, a, b }) {
   const { size, lines } = fitText(text, fit);
   const lineH = Math.round(size * 1.3);
-  const top = anchor === "bottom" ? Math.round(y - lines.length * lineH) : Math.round(y);
+  const top =
+    anchor === "bottom"
+      ? Math.round(y - lines.length * lineH)
+      : anchor === "middle"
+        ? Math.round(y - (lines.length * lineH) / 2)
+        : Math.round(y);
   lines.forEach((line, i) => {
     const name = lines.length === 1 ? `${prefix}.txt` : `${prefix}_${i}.txt`;
     textFiles.push({ name, text: line });
@@ -374,9 +379,26 @@ function addTextBlock({ v, textFiles, prefix, text, fit, y, anchor, a, b }) {
 
 export const TITLE_FIT = { size: 80, minSize: 56, maxLines: 2 };
 export const CAPTION_FIT = { size: 60, minSize: 44, maxLines: 2 };
-const TITLE_TOP = Math.round(FRAME_H * 0.12);
+export const TITLE_TOP = Math.round(FRAME_H * 0.12);
 // Bottom of the caption block. A single 60px line lands where it always did (top at 74% of height).
 const CAPTION_BOTTOM = Math.round(FRAME_H * 0.74 + 60 * 1.3);
+
+// Where captions can sit, as a fraction of the frame height. "lower" is the usual spot (pop captions a
+// little higher than the others); "bottom" stays above the part Instagram covers with its caption
+// and buttons; "top" stays below the title.
+export const CAPTION_POSITIONS = ["top", "middle", "lower", "bottom"];
+const PLACES = {
+  top: { align: 8, y: 0.25 }, // the top edge of the text
+  middle: { align: 5, y: 0.5 }, // its centre
+  lower: { align: 2, y: null }, // its bottom edge, per style
+  bottom: { align: 2, y: 0.82 },
+};
+// { align (ASS numpad), y (px: top, centre or bottom edge of the text, by align) } for a style.
+export function captionPlace(position = "lower", style = "pop") {
+  const p = PLACES[position] || PLACES.lower;
+  const y = p.y !== null ? Math.round(p.y * FRAME_H) : style === "pop" ? Math.round(FRAME_H * 0.7) : CAPTION_BOTTOM;
+  return { align: p.align, y };
+}
 
 // Builds the full ffmpeg argument list plus the text files it needs written into its file system.
 export function buildCommand({
@@ -390,6 +412,7 @@ export function buildCommand({
   title,
   grade,
   captionStyle = "classic",
+  captionPosition = "lower", // top, middle, lower or bottom
   noise = "off", // "off", "light" or "strong"
   noiseFloorDb = -60, // the clip's quiet floor, for tuning the noise reduction
   voiceVolume = 1, // the clip's own sound, 0 (muted) to 1
@@ -468,14 +491,19 @@ export function buildCommand({
 
   if (captionsInAss || titleInAss) {
     const assTitle = titleInAss ? { text: title, end: Math.min(3.5, duration) } : null;
-    textFiles.push({ name: "captions.ass", text: buildAss(captionsInAss ? captions : [], captionStyle, assTitle) });
+    textFiles.push({
+      name: "captions.ass",
+      text: buildAss(captionsInAss ? captions : [], captionStyle, assTitle, captionPosition),
+    });
     v.push(`ass=filename=captions.ass:fontsdir=${FONT_DIR}:shaping=complex`);
   }
   if (!captionsInAss) {
+    const place = captionPlace(captionPosition, "classic");
+    const anchor = place.align === 8 ? "top" : place.align === 5 ? "middle" : "bottom";
     captions.forEach((c, i) => {
       addTextBlock({
         v, textFiles, prefix: `caption${i}`, text: c.text, fit: CAPTION_FIT,
-        y: CAPTION_BOTTOM, anchor: "bottom", a: c.a, b: c.b,
+        y: place.y, anchor, a: c.a, b: c.b,
       });
     });
   }
@@ -728,14 +756,14 @@ export function estimateRemaining({ total, encoded, encodeElapsed, savedRate = n
 export const CAPTION_STYLES = ["pop", "karaoke", "classic"];
 const HIGHLIGHT = "&H0000E5FF&"; // ASS colours are &HBBGGRR: this is #FFE500
 const WHITE = "&H00FFFFFF&";
-const POP_FIT = { size: 100, minSize: 64, maxLines: 2 };
+export const POP_FIT = { size: 100, minSize: 64, maxLines: 2 };
 // libass sizes text by the font's full line height, which for Poppins draws glyphs smaller than
 // drawtext does at the same size (capital M: 40 px vs 70 px at size 100, measured with ffmpeg).
 // Sizes here are in drawtext terms, so the wrapping maths stays the same, and are scaled for libass.
 const ASS_FONT_SCALE = 1.75;
 const assSize = (size) => Math.round(size * ASS_FONT_SCALE);
-const POP_MAX_WORDS = 3;
-const POP_MAX_CHARS = 16;
+export const POP_MAX_WORDS = 3;
+export const POP_MAX_CHARS = 16;
 const SECONDS_PER_WORD = 0.8; // typical sung pace, used when a line has no end time
 const POP_HOLD = 1.2; // how long the last group stays after its last word (if the next line isn't sooner)
 
@@ -860,9 +888,15 @@ function titleEvents({ text, end }) {
 }
 
 // title: { text, end } to draw the title here too (for Devanagari, which drawtext can't shape).
-export function buildAss(captions, style, title = null) {
-  const karaokeMarginV = FRAME_H - CAPTION_BOTTOM;
-  const popMarginV = Math.round(FRAME_H * 0.3);
+export function buildAss(captions, style, title = null, position = "lower") {
+  // Alignment and vertical margin for each caption style at this position.
+  const at = (st) => {
+    const { align, y } = captionPlace(position, st);
+    return { align, marginV: align === 8 ? y : align === 5 ? 0 : FRAME_H - y };
+  };
+  const karaokeAt = at("karaoke");
+  const popAt = at("pop");
+  const classicAt = at("classic");
   const header = [
     "[Script Info]",
     "ScriptType: v4.00+",
@@ -874,9 +908,9 @@ export function buildAss(captions, style, title = null) {
     "[V4+ Styles]",
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
     // Karaoke fills from SecondaryColour (white, not yet sung) to PrimaryColour (highlight).
-    `Style: Karaoke,Poppins,${assSize(CAPTION_FIT.size)},${HIGHLIGHT},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,2,2,${TEXT_MARGIN},${TEXT_MARGIN},${karaokeMarginV},1`,
-    `Style: Pop,Poppins,${assSize(POP_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,7,3,2,${TEXT_MARGIN},${TEXT_MARGIN},${popMarginV},1`,
-    `Style: Classic,Poppins,${assSize(CAPTION_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,2,2,${TEXT_MARGIN},${TEXT_MARGIN},${karaokeMarginV},1`,
+    `Style: Karaoke,Poppins,${assSize(CAPTION_FIT.size)},${HIGHLIGHT},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,2,${karaokeAt.align},${TEXT_MARGIN},${TEXT_MARGIN},${karaokeAt.marginV},1`,
+    `Style: Pop,Poppins,${assSize(POP_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,7,3,${popAt.align},${TEXT_MARGIN},${TEXT_MARGIN},${popAt.marginV},1`,
+    `Style: Classic,Poppins,${assSize(CAPTION_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,2,${classicAt.align},${TEXT_MARGIN},${TEXT_MARGIN},${classicAt.marginV},1`,
     `Style: Title,Poppins,${assSize(TITLE_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,0,8,${TEXT_MARGIN},${TEXT_MARGIN},${TITLE_TOP},1`,
     "",
     "[Events]",
