@@ -3,6 +3,7 @@
 
 import { formatTime } from "./editor.js";
 import { transliterate, hasDevanagari } from "./translit.js";
+import { romanizeUrdu, hasUrdu } from "./urdu.js";
 
 // Things Whisper writes for music or silence, or invents at the end of a recording.
 const TAGS = /\[[^\]]*\]|\([^)]*\)|[♪♫🎵🎶*]+/g;
@@ -14,10 +15,12 @@ const INVENTED = [
   /^\.+$/,
 ];
 
-// One phrase's text, tidied up and romanized if it's in Devanagari.
+// One phrase's text, tidied up and romanized if it's in Devanagari or Urdu script.
 export function cleanLine(text) {
   let t = String(text).replace(TAGS, " ");
   if (hasDevanagari(t)) t = transliterate(t);
+  // Whisper often writes sung Hindi in Urdu script; the caption font is Latin-only.
+  if (hasUrdu(t)) t = romanizeUrdu(t);
   t = t.replace(/\s+/g, " ").replace(/^[\s,.\-–—:;]+|[\s,\-–—:;]+$/g, "").trim();
   if (!t || INVENTED.some((re) => re.test(t))) return "";
   if (!/[\p{L}\p{N}]/u.test(t)) return ""; // punctuation only
