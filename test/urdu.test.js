@@ -42,3 +42,30 @@ test("lyrics from Whisper in Urdu script become Latin lines", () => {
   assert.ok(lines[0].endsWith("tu hi meri zindagi"), lines[0]);
   assert.ok(!/[؀-ۿ]/.test(lines.join("")));
 });
+
+import { urduToDevanagari } from "../urdu.js";
+
+test("urduToDevanagari: Urdu-script Hindi comes out in Devanagari", () => {
+  const cases = [
+    ["پاتھ جو ہے اس میں باتھ وہ یہاں کہیں نہیں کیسی میں", "पाथ जो है इस में बाथ वो यहाँ कहीं नहीं कैसी मैं"],
+    ["تیرے بنا زندگی سے کوئی شکوہ تو نہیں", "तेरे बिना ज़िंदगी से कोई शिकवा तो नहीं"],
+    ["تو ہی میری زندگی", "तू ही मेरी ज़िंदगी"],
+    ["دل میں", "दिल में"],
+    // Not in the word list: spelled out.
+    ["دھڑکنیں", "धड़कनें"],
+    ["کہانیاں", "कहानियाँ"],
+    ["چنّا", "चन्ना"],
+    ["آئے", "आए"],
+    ["۲۰۲۴ میں۔", "2024 मैं"],
+  ];
+  for (const [urdu, deva] of cases) assert.equal(urduToDevanagari(urdu), deva, urdu);
+});
+
+test("lyrics come out in the chosen script", () => {
+  assert.equal(cleanLine("تو ہی میری زندگی", "devanagari"), "तू ही मेरी ज़िंदगी");
+  assert.equal(cleanLine("तू ही मेरी ज़िंदगी", "devanagari"), "तू ही मेरी ज़िंदगी");
+  assert.equal(cleanLine("तुम ही हो", "latin"), "tum hi ho");
+  assert.equal(cleanLine("تو ہی میری زندگی"), "tu hi meri zindagi"); // English letters by default
+  const lines = chunksToLyrics([{ timestamp: [0, 2], text: "دل میں" }], 0, { script: "devanagari" });
+  assert.ok(lines[0].endsWith("दिल में"), lines[0]);
+});

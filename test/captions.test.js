@@ -89,12 +89,12 @@ test("buildCommand: animated styles use the subtitles filter with the fonts fold
   for (const captionStyle of ["pop", "karaoke"]) {
     const { args, textFiles } = buildCommand({ ...base, captionStyle });
     const vf = args[args.indexOf("-vf") + 1];
-    assert.match(vf, /subtitles=filename=captions\.ass:fontsdir=fonts/);
+    assert.match(vf, /ass=filename=captions\.ass:fontsdir=fonts:shaping=complex/);
     assert.doesNotMatch(vf, /drawtext/);
     assert.deepEqual(textFiles.map((f) => f.name), ["captions.ass"]);
   }
   const classic = buildCommand({ ...base, captionStyle: "classic" });
-  assert.doesNotMatch(classic.args[classic.args.indexOf("-vf") + 1], /subtitles=/);
+  assert.doesNotMatch(classic.args[classic.args.indexOf("-vf") + 1], /ass=filename/);
   const none = buildCommand({ ...base, captions: [], captionStyle: "pop" });
-  assert.doesNotMatch(none.args[none.args.indexOf("-vf") + 1], /subtitles=/);
+  assert.doesNotMatch(none.args[none.args.indexOf("-vf") + 1], /ass=filename/);
 });

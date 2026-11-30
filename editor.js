@@ -277,8 +277,19 @@ const NARROW = new Set("iIjlt.,:;'!|`()[]{}");
 const SEMI = new Set("frJ\"-1/");
 const WIDE = new Set("mwMW@%");
 
+// Devanagari: vowel signs above or below (and the virama, nukta, anusvara) take no width of their own;
+// signs beside a letter (ा ी ो ौ) take a little; letters a bit more than Latin ones.
+const DEVA_ZERO = /[\u0900-\u0902\u093a\u093c\u0941-\u0948\u094d\u0951-\u0957\u0962\u0963]/;
+const DEVA_SIGN = /[\u0903\u093b\u093e-\u0940\u0949-\u094c\u094e\u094f]/;
+export const hasDevanagari = (text) => /[\u0900-\u097f]/.test(String(text));
+
 function charEm(ch) {
   if (ch === " ") return 0.26;
+  if (ch >= "\u0900" && ch <= "\u097f") {
+    if (DEVA_ZERO.test(ch)) return 0;
+    if (DEVA_SIGN.test(ch)) return 0.3;
+    return 0.72;
+  }
   if (NARROW.has(ch)) return 0.32;
   if (SEMI.has(ch)) return 0.45;
   if (WIDE.has(ch)) return 1.05;
@@ -293,6 +304,11 @@ export function textWidth(text, size) {
   return em * size + 2 * BORDER;
 }
 
+const graphemes = (text) =>
+  typeof Intl !== "undefined" && Intl.Segmenter
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), (g) => g.segment)
+    : [...text];
+
 // Greedy word wrap to maxWidth pixels. A single word too long for a line is split by characters.
 export function wrapText(text, size, maxWidth = FRAME_W - 2 * TEXT_MARGIN) {
   const words = String(text).trim().split(/\s+/).filter(Boolean);
@@ -300,9 +316,10 @@ export function wrapText(text, size, maxWidth = FRAME_W - 2 * TEXT_MARGIN) {
   let line = "";
   const pushWord = (word) => {
     if (textWidth(word, size) <= maxWidth) return word;
-    // Hard-split a word that can't fit on its own.
+    // Hard-split a word that can't fit on its own, between whole letters (a Devanagari letter and its
+    // vowel signs stay together).
     let chunk = "";
-    for (const ch of word) {
+    for (const ch of graphemes(word)) {
       if (chunk && textWidth(chunk + ch, size) > maxWidth) {
         lines.push(chunk);
         chunk = ch;
@@ -437,17 +454,24 @@ export function buildCommand({
   // top of the b-roll.
   const framing = v.splice(0, v.length);
 
-  if (title) {
+  // Text goes through libass with complex shaping, which joins Devanagari letters correctly; drawtext
+  // in this ffmpeg can't, so a Devanagari title or classic captions go through libass too.
+  const titleInAss = !!title && hasDevanagari(title);
+  const classicInAss = captionStyle === "classic" && captions.some((c) => hasDevanagari(c.text));
+  const captionsInAss = captions.length > 0 && (captionStyle !== "classic" || classicInAss);
+  if (title && !titleInAss) {
     addTextBlock({
       v, textFiles, prefix: "title", text: title, fit: TITLE_FIT,
       y: TITLE_TOP, anchor: "top", a: 0, b: Math.min(3.5, duration),
     });
   }
 
-  if (captionStyle !== "classic" && captions.length) {
-    textFiles.push({ name: "captions.ass", text: buildAss(captions, captionStyle) });
-    v.push(`subtitles=filename=captions.ass:fontsdir=${FONT_DIR}`);
-  } else {
+  if (captionsInAss || titleInAss) {
+    const assTitle = titleInAss ? { text: title, end: Math.min(3.5, duration) } : null;
+    textFiles.push({ name: "captions.ass", text: buildAss(captionsInAss ? captions : [], captionStyle, assTitle) });
+    v.push(`ass=filename=captions.ass:fontsdir=${FONT_DIR}:shaping=complex`);
+  }
+  if (!captionsInAss) {
     captions.forEach((c, i) => {
       addTextBlock({
         v, textFiles, prefix: `caption${i}`, text: c.text, fit: CAPTION_FIT,
@@ -716,6 +740,11 @@ const SECONDS_PER_WORD = 0.8; // typical sung pace, used when a line has no end 
 const POP_HOLD = 1.2; // how long the last group stays after its last word (if the next line isn't sooner)
 
 function syllables(word) {
+  if (hasDevanagari(word)) {
+    // Each letter or independent vowel is about a syllable, except a letter joined to the next by a virama.
+    const letters = (word.match(/[\u0905-\u0939\u0958-\u095f](?!\u094d)/g) || []).length;
+    return Math.max(1, letters);
+  }
   return Math.max(1, (word.toLowerCase().match(/[aeiouy]+/g) || []).length);
 }
 
@@ -785,7 +814,8 @@ function popChunks(timed) {
   const chunks = [];
   let cur = [];
   for (const w of timed) {
-    const chars = cur.map((x) => x.word).join(" ").length + (cur.length ? 1 : 0) + w.word.length;
+    const len = (t) => graphemes(t).length;
+    const chars = len(cur.map((x) => x.word).join(" ")) + (cur.length ? 1 : 0) + len(w.word);
     if (cur.length && (cur.length >= POP_MAX_WORDS || chars > POP_MAX_CHARS)) {
       chunks.push(cur);
       cur = [];
@@ -818,7 +848,19 @@ function popEvents(c) {
   return events;
 }
 
-export function buildAss(captions, style) {
+// The whole line in white, for the Classic style when it has to go through libass (Devanagari).
+function classicEvents(c) {
+  const { size, lines } = fitText(c.text, CAPTION_FIT);
+  return [dialogue(c.a, c.b, "Classic", `{\\fs${assSize(size)}}` + lines.map(assText).join("\\N"))];
+}
+
+function titleEvents({ text, end }) {
+  const { size, lines } = fitText(text, TITLE_FIT);
+  return [dialogue(0, end, "Title", `{\\fs${assSize(size)}}` + lines.map(assText).join("\\N"))];
+}
+
+// title: { text, end } to draw the title here too (for Devanagari, which drawtext can't shape).
+export function buildAss(captions, style, title = null) {
   const karaokeMarginV = FRAME_H - CAPTION_BOTTOM;
   const popMarginV = Math.round(FRAME_H * 0.3);
   const header = [
@@ -834,10 +876,15 @@ export function buildAss(captions, style) {
     // Karaoke fills from SecondaryColour (white, not yet sung) to PrimaryColour (highlight).
     `Style: Karaoke,Poppins,${assSize(CAPTION_FIT.size)},${HIGHLIGHT},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,2,2,${TEXT_MARGIN},${TEXT_MARGIN},${karaokeMarginV},1`,
     `Style: Pop,Poppins,${assSize(POP_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,7,3,2,${TEXT_MARGIN},${TEXT_MARGIN},${popMarginV},1`,
+    `Style: Classic,Poppins,${assSize(CAPTION_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,2,2,${TEXT_MARGIN},${TEXT_MARGIN},${karaokeMarginV},1`,
+    `Style: Title,Poppins,${assSize(TITLE_FIT.size)},${WHITE},${WHITE},&H00000000&,&H80000000&,-1,0,0,0,100,100,0,0,1,5,0,8,${TEXT_MARGIN},${TEXT_MARGIN},${TITLE_TOP},1`,
     "",
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ];
-  const events = captions.flatMap((c) => (style === "karaoke" ? karaokeEvents(c) : popEvents(c)));
+  const events = captions.flatMap((c) =>
+    style === "karaoke" ? karaokeEvents(c) : style === "classic" ? classicEvents(c) : popEvents(c)
+  );
+  if (title) events.unshift(...titleEvents(title));
   return header.concat(events).join("\n") + "\n";
 }

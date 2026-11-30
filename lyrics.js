@@ -3,7 +3,7 @@
 
 import { formatTime } from "./editor.js";
 import { transliterate, hasDevanagari } from "./translit.js";
-import { romanizeUrdu, hasUrdu } from "./urdu.js";
+import { romanizeUrdu, urduToDevanagari, hasUrdu } from "./urdu.js";
 
 // Things Whisper writes for music or silence, or invents at the end of a recording.
 const TAGS = /\[[^\]]*\]|\([^)]*\)|[♪♫🎵🎶*]+/g;
@@ -15,12 +15,17 @@ const INVENTED = [
   /^\.+$/,
 ];
 
-// One phrase's text, tidied up and romanized if it's in Devanagari or Urdu script.
-export function cleanLine(text) {
+// One phrase's text, tidied up, in the chosen script: "devanagari" keeps Hindi in Devanagari (and
+// turns Urdu script into it); "latin" romanizes both, as lyrics are often typed ("tum hi ho").
+export function cleanLine(text, script = "latin") {
   let t = String(text).replace(TAGS, " ");
-  if (hasDevanagari(t)) t = transliterate(t);
-  // Whisper often writes sung Hindi in Urdu script; the caption font is Latin-only.
-  if (hasUrdu(t)) t = romanizeUrdu(t);
+  if (script === "devanagari") {
+    // Whisper often writes sung Hindi in Urdu script.
+    if (hasUrdu(t)) t = urduToDevanagari(t);
+  } else {
+    if (hasDevanagari(t)) t = transliterate(t);
+    if (hasUrdu(t)) t = romanizeUrdu(t);
+  }
   t = t.replace(/\s+/g, " ").replace(/^[\s,.\-–—:;]+|[\s,\-–—:;]+$/g, "").trim();
   if (!t || INVENTED.some((re) => re.test(t))) return "";
   if (!/[\p{L}\p{N}]/u.test(t)) return ""; // punctuation only
@@ -30,15 +35,15 @@ export function cleanLine(text) {
 // chunks: [{ timestamp: [start, end | null], text }] relative to the analysed audio.
 // offset: where that audio starts in the original video (seconds).
 // Returns the lines as strings, in order.
-export function chunksToLyrics(chunks, offset = 0) {
+export function chunksToLyrics(chunks, offset = 0, { script = "latin" } = {}) {
   const lines = [];
   let previous = "";
   let repeats = 0;
   chunks.forEach((c, i) => {
-    const text = cleanLine(c.text);
+    const text = cleanLine(c.text, script);
     if (!text) return;
     // Whisper sometimes gets stuck repeating a line; a chorus can repeat, but not 3+ times in a row.
-    const key = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const key = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
     repeats = key === previous ? repeats + 1 : 0;
     previous = key;
     if (repeats >= 2) return;

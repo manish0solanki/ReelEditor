@@ -283,7 +283,7 @@
       </label>
       <label class="field">Lyrics
         <textarea id="lyrics" rows="6" placeholder="0:12 First line of the song&#10;0:17-0:20 Second line&#10;0:22 Third line"></textarea>
-        <small>One line per lyric, starting with its time in the original video. Add an end time like <code>0:17-0:20</code> for tighter word timing. Latin alphabet only (e.g. romanized Hindi).</small>
+        <small>One line per lyric, starting with its time in the original video. Add an end time like <code>0:17-0:20</code> for tighter word timing. Hindi can be in Devanagari (दिल) or English letters (dil).</small>
       </label>
       <p id="lyricsWarn" class="warn" hidden></p>
       <div class="indent lyrics-gen">
@@ -302,6 +302,12 @@
             </select>
           </label>
         </div>
+        <label class="field">Write Hindi in
+          <select id="lyricsScript">
+            <option value="devanagari" selected>Hindi letters (देवनागरी)</option>
+            <option value="latin">English letters (tum hi ho)</option>
+          </select>
+        </label>
         <button id="lyricsGen" type="button" class="button wide">
           <span class="spinner dark" aria-hidden="true"></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9zM5 15l.7 1.6L7.3 17l-1.6.7L5 19.3l-.7-1.6L2.7 17l1.6-.7z" /></svg>

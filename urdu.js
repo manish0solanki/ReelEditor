@@ -54,7 +54,60 @@ const WORDS = {
   "رو": "ro", "رونا": "rona", "ہنس": "hans", "ناچ": "naach", "ملک": "mulk", "شہر": "shehar", "پانی": "paani",
   "بنا": "bina", "بن": "bin", "شکوہ": "shikwa", "آئینہ": "aaina", "خاموشی": "khamoshi", "خاموشیاں": "khamoshiyaan",
   "تنہا": "tanha", "تنہائی": "tanhai", "سانسیں": "saansein", "سانس": "saans", "بانہوں": "baahon", "دھڑکنیں": "dhadkanein",
+  "زندہ": "zinda", "دلوں": "dilon", "دلِ": "dil", "تمہی": "tumhi", "تجھی": "tujhi", "سنگ": "sang", "آنا": "aana",
   "آگ": "aag", "ہوائیں": "hawayein", "تیرا": "tera", "باتوں": "baaton", "راتوں": "raaton", "دنوں": "dinon",
+};
+
+// The same words in Devanagari, keyed by their romanized spelling above.
+const DEVA = {
+  "hai": "है", "hain": "हैं", "hoon": "हूँ", "ho": "हो", "hua": "हुआ", "hui": "हुई", "hue": "हुए", "tha": "था",
+  "thi": "थी", "the": "थे", "thin": "थीं", "hota": "होता", "hoti": "होती", "hote": "होते", "hoga": "होगा",
+  "hogi": "होगी", "honge": "होंगे", "hona": "होना", "main": "मैं", "mera": "मेरा", "meri": "मेरी", "mere": "मेरे",
+  "mujhe": "मुझे", "mujh": "मुझ", "mujhko": "मुझको", "tera": "तेरा", "teri": "तेरी", "tere": "तेरे", "tu": "तू",
+  "tum": "तुम", "tumhara": "तुम्हारा", "tumhari": "तुम्हारी", "tumhare": "तुम्हारे", "tumhein": "तुम्हें",
+  "tujhe": "तुझे", "tujh": "तुझ", "tujhko": "तुझको", "hum": "हम", "humein": "हमें", "hamara": "हमारा",
+  "hamari": "हमारी", "hamare": "हमारे", "aap": "आप", "woh": "वो", "yeh": "ये", "wo": "वो", "is": "इस",
+  "us": "उस", "in": "इन", "un": "उन", "unhein": "उन्हें", "apna": "अपना", "apni": "अपनी", "apne": "अपने",
+  "khud": "ख़ुद", "ke": "के", "ki": "की", "ka": "का", "ko": "को", "se": "से", "ne": "ने", "par": "पर",
+  "pe": "पे", "tak": "तक", "bhi": "भी", "hi": "ही", "na": "ना", "nahin": "नहीं", "mat": "मत", "haan": "हाँ",
+  "ji": "जी", "kya": "क्या", "kyun": "क्यों", "kaise": "कैसे", "kaisi": "कैसी", "kaisa": "कैसा", "kab": "कब",
+  "kahan": "कहाँ", "kaun": "कौन", "kis": "किस", "kisi": "किसी", "kise": "किसे", "koi": "कोई", "kuch": "कुछ",
+  "kahin": "कहीं", "yahan": "यहाँ", "wahan": "वहाँ", "jahan": "जहाँ", "jab": "जब", "tab": "तब", "ab": "अब",
+  "phir": "फिर", "aur": "और", "ya": "या", "lekin": "लेकिन", "magar": "मगर", "jo": "जो", "jis": "जिस", "jin": "जिन",
+  "jaise": "जैसे", "jaisa": "जैसा", "jaisi": "जैसी", "aisa": "ऐसा", "aisi": "ऐसी", "aise": "ऐसे", "waisa": "वैसा",
+  "waise": "वैसे", "sab": "सब", "saara": "सारा", "saari": "सारी", "saare": "सारे", "bahut": "बहुत", "thoda": "थोड़ा",
+  "ek": "एक", "bas": "बस", "saath": "साथ", "paas": "पास", "door": "दूर", "liye": "लिए", "baad": "बाद",
+  "pehle": "पहले", "aaj": "आज", "kal": "कल", "abhi": "अभी", "kabhi": "कभी", "sada": "सदा", "hamesha": "हमेशा",
+  "andar": "अंदर", "baahar": "बाहर", "upar": "ऊपर", "neeche": "नीचे", "wala": "वाला", "wali": "वाली", "wale": "वाले",
+  "dil": "दिल", "pyaar": "प्यार", "pyaara": "प्यारा", "pyaari": "प्यारी", "mohabbat": "मोहब्बत", "ishq": "इश्क़",
+  "jaan": "जान", "zindagi": "ज़िंदगी", "duniya": "दुनिया", "aankhein": "आँखें", "aankhon": "आँखों", "aankh": "आँख",
+  "khwaab": "ख़्वाब", "yaad": "याद", "yaadein": "यादें", "raat": "रात", "din": "दिन", "subah": "सुबह",
+  "shaam": "शाम", "chaand": "चाँद", "suraj": "सूरज", "aasmaan": "आसमान", "zameen": "ज़मीन", "baarish": "बारिश",
+  "rab": "रब", "khuda": "ख़ुदा", "dua": "दुआ", "kasam": "क़सम", "waada": "वादा", "sanam": "सनम", "saajan": "साजन",
+  "sajna": "सजना", "mahi": "माही", "yaar": "यार", "dost": "दोस्त", "dosti": "दोस्ती", "dhadkan": "धड़कन",
+  "dhoop": "धूप", "geet": "गीत", "gaana": "गाना", "sang": "संग", "rang": "रंग", "khushi": "ख़ुशी", "gham": "ग़म",
+  "dard": "दर्द", "aansu": "आँसू", "hansi": "हँसी", "chehra": "चेहरा", "nazar": "नज़र", "nazrein": "नज़रें",
+  "ada": "अदा", "deewana": "दीवाना", "deewani": "दीवानी", "pagal": "पागल", "waqt": "वक़्त", "pal": "पल",
+  "lamha": "लम्हा", "manzil": "मंज़िल", "safar": "सफ़र", "raah": "राह", "raasta": "रास्ता", "raaste": "रास्ते",
+  "ghar": "घर", "haath": "हाथ", "baat": "बात", "baatein": "बातें", "log": "लोग", "maa": "माँ", "bhai": "भाई",
+  "sach": "सच", "jhooth": "झूठ", "accha": "अच्छा", "acchi": "अच्छी", "acche": "अच्छे", "bura": "बुरा",
+  "naya": "नया", "nayi": "नई", "naye": "नए", "theek": "ठीक", "dheere": "धीरे", "aahista": "आहिस्ता", "sun": "सुन",
+  "suno": "सुनो", "suna": "सुना", "suni": "सुनी", "kaho": "कहो", "kaha": "कहा", "keh": "कह", "kehta": "कहता",
+  "kehti": "कहती", "kehte": "कहते", "raha": "रहा", "rahi": "रही", "rahe": "रहे", "rehta": "रहता", "rehti": "रहती",
+  "rehte": "रहते", "rehna": "रहना", "rahoon": "रहूँ", "gaya": "गया", "gayi": "गई", "gaye": "गए", "aaya": "आया",
+  "aayi": "आई", "aaye": "आए", "aa": "आ", "aao": "आओ", "ja": "जा", "jao": "जाओ", "jaana": "जाना", "jaaun": "जाऊँ",
+  "jaaye": "जाए", "jaayein": "जाएँ", "kar": "कर", "karo": "करो", "karta": "करता", "karti": "करती", "karte": "करते",
+  "karna": "करना", "kare": "करे", "de": "दे", "do": "दो", "diya": "दिया", "di": "दी", "deta": "देता", "le": "ले",
+  "lo": "लो", "liya": "लिया", "li": "ली", "mile": "मिले", "mila": "मिला", "mili": "मिली", "milna": "मिलना",
+  "dekh": "देख", "dekho": "देखो", "dekha": "देखा", "dekhi": "देखी", "dekhta": "देखता", "soch": "सोच", "socha": "सोचा",
+  "chal": "चल", "chalo": "चलो", "chale": "चले", "chala": "चला", "chali": "चली", "chahiye": "चाहिए", "chahta": "चाहता",
+  "chahti": "चाहती", "chaahat": "चाहत", "chaahoon": "चाहूँ", "sakta": "सकता", "sakti": "सकती", "sakte": "सकते",
+  "paaya": "पाया", "lagta": "लगता", "lagti": "लगती", "lage": "लगे", "laga": "लगा", "lagi": "लगी", "bana": "बना",
+  "bani": "बनी", "toota": "टूटा", "tooti": "टूटी", "kho": "खो", "khoya": "खोया", "dar": "डर", "ro": "रो",
+  "rona": "रोना", "hans": "हँस", "naach": "नाच", "mulk": "मुल्क", "shehar": "शहर", "paani": "पानी", "bina": "बिना",
+  "bin": "बिन", "shikwa": "शिकवा", "aaina": "आईना", "khamoshi": "ख़ामोशी", "khamoshiyaan": "ख़ामोशियाँ",
+  "tanha": "तन्हा", "tanhai": "तन्हाई", "saansein": "साँसें", "saans": "साँस", "baahon": "बाँहों", "dhadkanein": "धड़कनें",
+  "aag": "आग", "hawayein": "हवाएँ", "baaton": "बातों", "raaton": "रातों", "dinon": "दिनों", "zinda": "ज़िंदा", "dilon": "दिलों", "tumhi": "तुम्ही", "tujhi": "तुझी", "aana": "आना",
 };
 
 // Letters that are consonants, and how they sound.
@@ -227,6 +280,150 @@ function context(text) {
       return w;
     })
     .join(" ");
+}
+
+// ---- Urdu script to Devanagari ----------------------------------------------------------------
+// Easier than romanizing: Devanagari letters carry the short "a" themselves, so only the written
+// vowels need placing.
+
+const D_CONS = {
+  "ب": "ब", "پ": "प", "ت": "त", "ٹ": "ट", "ث": "स", "ج": "ज", "چ": "च", "ح": "ह", "خ": "ख़", "د": "द", "ڈ": "ड",
+  "ذ": "ज़", "ر": "र", "ڑ": "ड़", "ز": "ज़", "ژ": "झ़", "س": "स", "ش": "श", "ص": "स", "ض": "ज़", "ط": "त", "ظ": "ज़",
+  "غ": "ग़", "ف": "फ़", "ق": "क़", "ک": "क", "گ": "ग", "ل": "ल", "م": "म", "ن": "न", "ہ": "ह",
+};
+const D_ASPIRATE = { "ब": "भ", "प": "फ", "त": "थ", "ट": "ठ", "ज": "झ", "च": "छ", "द": "ध", "ड": "ढ", "ड़": "ढ़", "क": "ख", "ग": "घ" };
+// [vowel sign after a letter, the vowel on its own]
+const D_VOWEL = { aa: ["ा", "आ"], a: ["", "अ"], ee: ["ी", "ई"], i: ["ि", "इ"], u: ["ु", "उ"], e: ["े", "ए"], o: ["ो", "ओ"] };
+const D_DIACRITIC = { "ِ": "i", "ُ": "u" };
+
+function spellDeva(w) {
+  const chars = [...w];
+  let out = "";
+  let afterLetter = false; // the last thing written was a consonant (so a vowel goes on as a sign)
+  const vowel = (v) => {
+    out += afterLetter ? D_VOWEL[v][0] : D_VOWEL[v][1];
+    afterLetter = false;
+  };
+  const letter = (c) => {
+    out += c;
+    afterLetter = true;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const first = i === 0;
+    const end = i === chars.length - 1 || (i === chars.length - 2 && chars[i + 1] === "ں");
+    if (ch === "ھ") {
+      const lastLetter = [...out].pop();
+      if (afterLetter && D_ASPIRATE[lastLetter]) out = out.slice(0, -lastLetter.length) + D_ASPIRATE[lastLetter];
+      else if (afterLetter) out += "्ह";
+      else letter("ह");
+    } else if (ch === "ّ") {
+      if (afterLetter) {
+        const lastLetter = [...out].pop();
+        out += "्" + lastLetter;
+      }
+    } else if (D_DIACRITIC[ch]) {
+      if (afterLetter) vowel(D_DIACRITIC[ch]);
+    } else if (ch === "آ") {
+      vowel("aa");
+    } else if (ch === "ا") {
+      vowel(first ? "a" : "aa");
+    } else if (ch === "ع") {
+      if (first) vowel("a");
+    } else if (ch === "و") {
+      if (first) letter("व");
+      else vowel("o");
+    } else if (ch === "ی") {
+      if (first) letter("य");
+      else if (chars[i + 1] === "ں" && i === chars.length - 2 && afterLetter) {
+        out += "ें"; // plural -ein: आँखें, बातें
+        afterLetter = false;
+        i++;
+      } else if (["ا", "و", "آ"].includes(chars[i + 1])) {
+        vowel("i");
+        letter("य");
+      } else vowel("ee");
+    } else if (ch === "ے") {
+      vowel("e");
+    } else if (ch === "ئ") {
+      afterLetter = false; // the vowel after it stands on its own: आए, आई
+    } else if (ch === "ء") {
+      // silent
+    } else if (ch === "ں") {
+      out += /[आा]$/.test(out) ? "ँ" : "ं";
+    } else if (ch === "ہ" && end && !first) {
+      if (afterLetter) vowel("aa"); // ज़िंदा, हमेशा
+      else letter("ह");
+    } else if (D_CONS[ch]) {
+      letter(D_CONS[ch]);
+    }
+  }
+  return out;
+}
+
+function devaWord(raw) {
+  const w = normalize(raw).replace(SILENT, "");
+  if (!w) return "";
+  const known = WORDS[w] || WORDS[w.replace(/[َُِّ]/g, "")];
+  if (known && DEVA[known]) return DEVA[known];
+  return spellDeva(w);
+}
+
+const D_TAKES_MEIN = new Set([...TAKES_MEIN].map((r) => DEVA[r]).filter(Boolean));
+const D_TU_BEFORE = new Set([...TU_BEFORE].map((r) => DEVA[r]).filter(Boolean));
+function contextDeva(text) {
+  const words = text.split(" ");
+  return words
+    .map((w, i) => {
+      const prev = (words[i - 1] || "").replace(/[^\u0900-\u097f]/g, "");
+      const next = (words[i + 1] || "").replace(/[^\u0900-\u097f]/g, "");
+      if (w === "मैं" && i > 0 && (D_TAKES_MEIN.has(prev) || /ों$/.test(prev))) return "में";
+      if (w === "तू" && i > 0 && !D_TU_BEFORE.has(next)) return "तो";
+      return w;
+    })
+    .join(" ");
+}
+
+// Any text: Urdu-script words become Devanagari, everything else is kept.
+export function urduToDevanagari(text) {
+  let out = "";
+  let run = "";
+  let afterUrdu = false;
+  const flush = () => {
+    if (!run) return;
+    if (/[A-Za-z0-9]$/.test(out)) out += " ";
+    out += devaWord(run);
+    run = "";
+    afterUrdu = true;
+  };
+  for (const ch of String(text)) {
+    if (DIGITS[ch] !== undefined) {
+      flush();
+      out += DIGITS[ch];
+      afterUrdu = false;
+    } else if (ch === "۔") {
+      flush();
+      out += "।";
+      afterUrdu = false;
+    } else if (ch === "،" || ch === "؛") {
+      flush();
+      out += ",";
+      afterUrdu = false;
+    } else if (ch === "؟") {
+      flush();
+      out += "?";
+      afterUrdu = false;
+    } else if (isArabicLetter(ch)) {
+      run += ch;
+    } else {
+      flush();
+      if (afterUrdu && /[A-Za-z]/.test(ch)) out += " ";
+      out += ch;
+      afterUrdu = false;
+    }
+  }
+  flush();
+  return contextDeva(out).replace(/[।,]\s*$/, "").replace(/\s+([।,])/g, "$1").replace(/\s+/g, " ").trim();
 }
 
 export function hasUrdu(text) {

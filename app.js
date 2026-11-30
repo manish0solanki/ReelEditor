@@ -1358,7 +1358,7 @@ async function runBatch() {
           setStatus(`${prefix} writing captions…`);
           try {
             const result = await transcribeRange(m.start, clipDur, (text) => setStatus(`${prefix} ${text}`));
-            const lines = chunksToLyrics(result.chunks, m.start);
+            const lines = chunksToLyrics(result.chunks, m.start, { script: lyricsEls.script.value });
             captions = captionWindows(parseLyrics(lines.join("\n")).items, m.start, clipDur);
           } catch (err) {
             console.warn("Captions failed", err);
@@ -1537,6 +1537,7 @@ const lyricsEls = {
   note: document.getElementById("lyricsGenNote"),
   lang: document.getElementById("lyricsLang"),
   model: document.getElementById("lyricsModel"),
+  script: document.getElementById("lyricsScript"),
 };
 let lyricsWorker = null;
 
@@ -1545,14 +1546,15 @@ try {
   if (saved) {
     if ([...lyricsEls.lang.options].some((o) => o.value === saved.lang)) lyricsEls.lang.value = saved.lang;
     if ([...lyricsEls.model.options].some((o) => o.value === saved.model)) lyricsEls.model.value = saved.model;
+    if ([...lyricsEls.script.options].some((o) => o.value === saved.script)) lyricsEls.script.value = saved.script;
   }
 } catch {
   // ignore
 }
-for (const el of [lyricsEls.lang, lyricsEls.model]) {
+for (const el of [lyricsEls.lang, lyricsEls.model, lyricsEls.script]) {
   el.addEventListener("change", () => {
     try {
-      localStorage.setItem(LYRICS_KEY, JSON.stringify({ lang: lyricsEls.lang.value, model: lyricsEls.model.value }));
+      localStorage.setItem(LYRICS_KEY, JSON.stringify({ lang: lyricsEls.lang.value, model: lyricsEls.model.value, script: lyricsEls.script.value }));
     } catch {
       // ignore
     }
@@ -1617,7 +1619,7 @@ lyricsEls.button.addEventListener("click", async () => {
       else lyricsEls.note.textContent = text;
     });
     dlog("info", `Lyrics: ${result.chunks.length} phrases in ${result.seconds.toFixed(1)} s: ${result.text.slice(0, 200)}`);
-    const lines = chunksToLyrics(result.chunks, startT);
+    const lines = chunksToLyrics(result.chunks, startT, { script: lyricsEls.script.value });
     if (!lines.length) {
       setLyricsNote("Couldn't make out any words. Try the Better model, or type the lyrics yourself.");
       return;

@@ -91,7 +91,7 @@ test("buildCommand: b-roll shots are extra inputs, faded and laid over the perfo
   assert.match(g, /\[1:v\]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,format=yuva420p,fade=t=in:st=0:d=0\.3:alpha=1,fade=t=out:st=2\.20:d=0\.3:alpha=1,setpts=PTS-STARTPTS\+3\.000\/TB\[b0\]/);
   assert.match(g, /\[2:v\][^;]*zoompan[^;]*setpts=PTS-STARTPTS\+7\.500\/TB\[b1\]/);
   assert.match(g, /\[base\]\[b0\]overlay=eof_action=pass:format=auto\[o0\];[^;]*\[b1\];\[o0\]\[b1\]overlay/);
-  assert.match(g, /\[o1\]drawtext=[^;]*subtitles=[^;]*fade=t=out[^;]*format=yuv420p\[vout\]$/); // text on top
+  assert.match(g, /\[o1\]drawtext=[^;]*ass=filename=[^;]*fade=t=out[^;]*format=yuv420p\[vout\]$/); // text on top
   assert.deepEqual(args.slice(args.indexOf("-map"), args.indexOf("-map") + 4), ["-map", "[vout]", "-map", "0:a:0"]);
   assert.ok(args.includes("-af"));
 });
